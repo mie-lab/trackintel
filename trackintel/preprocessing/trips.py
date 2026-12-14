@@ -68,7 +68,7 @@ def generate_tours(
     trips : Trips
 
     staypoints : Staypoints, default None
-        Must have `location_id` column to connect trips via locations to a tour.
+        Must have a `location_id` column without missing values to connect trips via locations to a tour.
         If None, trips will be connected based only by the set distance threshold `max_dist`.
 
     max_dist: float, default 100 (meters)
@@ -124,6 +124,8 @@ def generate_tours(
         assert (
             "location_id" in staypoints.columns
         ), "Staypoints with location ID is required, otherwise tours are generated without location using max_dist"
+        if staypoints["location_id"].isna().any():
+            raise ValueError("Staypoints location_id must not contain missing values")
         geom_col = None  # not used
         crs_is_projected = False  # not used
         ti.Staypoints.validate(staypoints)

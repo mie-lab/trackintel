@@ -234,6 +234,15 @@ class TestGenerate_tours:
             assert gt_end == tours.loc[tour_id, "destination_staypoint_id"]
             assert gt_loc == tours.loc[tour_id, "location_id"]
 
+    @pytest.mark.parametrize(("dtype", "missing"), [("float64", float("nan")), ("Int64", pd.NA)])
+    def test_tours_reject_missing_location_ids(self, example_trip_data, dtype, missing):
+        trips, staypoints = example_trip_data
+        staypoints["location_id"] = staypoints["location_id"].astype(dtype)
+        staypoints.loc[1, "location_id"] = missing
+
+        with pytest.raises(ValueError, match="location_id.*missing"):
+            ti.preprocessing.trips.generate_tours(trips, staypoints=staypoints)
+
     def test_tours_crs(self, example_trip_data):
         """Test if the tours generation works with projected coordinate system"""
         trips, _ = example_trip_data
