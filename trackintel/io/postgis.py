@@ -14,6 +14,19 @@ from trackintel.io.util import _index_warning_default_none
 from trackintel.model.util import doc, _shared_docs
 
 
+def _reject_chunked_read(func):
+    """Reject chunked reads before opening a database connection."""
+
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        bound_values = signature(func).bind(*args, **kwargs)
+        if bound_values.arguments.get("chunksize") is not None:
+            raise NotImplementedError("chunksize is not supported for trackintel PostGIS reads")
+        return func(*args, **kwargs)
+
+    return wrapper
+
+
 def _handle_con_string(func):
     """Decorator function to create a `Connection` out of a connection string."""
 
@@ -43,6 +56,7 @@ def _handle_con_string(func):
 
 
 @_index_warning_default_none
+@_reject_chunked_read
 @_handle_con_string
 def read_positionfixes_postgis(
     sql,
@@ -92,8 +106,7 @@ def read_positionfixes_postgis(
         List of parameters to pass to execute method.
 
     chunksize : int, default None
-        If specified, return an iterator where chunksize is the number
-        of rows to include in each chunk.
+        Chunked reads are not supported; must be None.
 
     read_gpd_kws : dict, default None
         Further keyword arguments as available in trackintels trackintel.io.read_positionfixes_gpd().
@@ -140,6 +153,7 @@ def write_positionfixes_postgis(
 
 
 @_index_warning_default_none
+@_reject_chunked_read
 @_handle_con_string
 def read_triplegs_postgis(
     sql,
@@ -189,8 +203,7 @@ def read_triplegs_postgis(
         List of parameters to pass to execute method.
 
     chunksize : int, default None
-        If specified, return an iterator where chunksize is the number
-        of rows to include in each chunk.
+        Chunked reads are not supported; must be None.
 
     read_gpd_kws : dict, default None
         Further keyword arguments as available in trackintels trackintel.io.read_triplegs_gpd().
@@ -246,6 +259,7 @@ def write_triplegs_postgis(
 
 
 @_index_warning_default_none
+@_reject_chunked_read
 @_handle_con_string
 def read_staypoints_postgis(
     sql,
@@ -295,8 +309,7 @@ def read_staypoints_postgis(
         List of parameters to pass to execute method.
 
     chunksize : int, default None
-        If specified, return an iterator where chunksize is the number
-        of rows to include in each chunk.
+        Chunked reads are not supported; must be None.
 
     read_gpd_kws : dict, default None
         Further keyword arguments as available in trackintels trackintel.io.read_staypoints_gpd().
@@ -354,6 +367,7 @@ def write_staypoints_postgis(
 
 
 @_index_warning_default_none
+@_reject_chunked_read
 @_handle_con_string
 def read_locations_postgis(
     sql,
@@ -404,8 +418,7 @@ def read_locations_postgis(
         List of parameters to pass to execute method.
 
     chunksize : int, default None
-        If specified, return an iterator where chunksize is the number
-        of rows to include in each chunk.
+        Chunked reads are not supported; must be None.
 
     extent : string, default None
         If specified read the extent column as geometry column.
@@ -482,6 +495,7 @@ def write_locations_postgis(
 
 
 @_index_warning_default_none
+@_reject_chunked_read
 @_handle_con_string
 def read_trips_postgis(
     sql,
@@ -531,8 +545,7 @@ def read_trips_postgis(
         List of parameters to pass to execute method.
 
     chunksize : int, default None
-        If specified, return an iterator where chunksize is the number
-        of rows to include in each chunk.
+        Chunked reads are not supported; must be None.
 
     read_gpd_kws : dict, default None
         Further keyword arguments as available in trackintels trackintel.io.read_trips_gpd().
@@ -615,6 +628,7 @@ def write_trips_postgis(
 
 
 @_index_warning_default_none
+@_reject_chunked_read
 @_handle_con_string
 def read_tours_postgis(
     sql,
@@ -664,8 +678,7 @@ def read_tours_postgis(
         List of parameters to pass to execute method.
 
     chunksize : int, default None
-        If specified, return an iterator where chunksize is the number
-        of rows to include in each chunk.
+        Chunked reads are not supported; must be None.
 
     read_gpd_kws : dict, default None
         Further keyword arguments as available in trackintels trackintel.io.read_tours_gpd().

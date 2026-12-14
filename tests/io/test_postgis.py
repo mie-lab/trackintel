@@ -14,6 +14,57 @@ from shapely.geometry import LineString, MultiPoint, Point, Polygon
 import trackintel as ti
 
 
+@pytest.mark.parametrize(
+    "reader_name",
+    [
+        "read_positionfixes_postgis",
+        "read_triplegs_postgis",
+        "read_staypoints_postgis",
+        "read_locations_postgis",
+        "read_trips_postgis",
+        "read_tours_postgis",
+    ],
+)
+def test_chunked_reads_are_rejected_before_query(reader_name, monkeypatch):
+    def fail_if_queried(*args, **kwargs):
+        pytest.fail("Unsupported chunked reads must not query the database")
+
+    monkeypatch.setattr(gpd.GeoDataFrame, "from_postgis", fail_if_queried)
+    monkeypatch.setattr(pd, "read_sql", fail_if_queried)
+    reader = getattr(ti.io, reader_name)
+    with pytest.raises(NotImplementedError, match="chunksize.*not supported"):
+        reader("SELECT * FROM data", object(), index_col="id", chunksize=10)
+
+
+def test_chunked_read_rejected_before_opening_connection(monkeypatch):
+    def fail_if_connected(*args, **kwargs):
+        pytest.fail("Unsupported chunked reads must not open a connection")
+
+    monkeypatch.setattr("trackintel.io.postgis.create_engine", fail_if_connected)
+    with pytest.raises(NotImplementedError, match="chunksize.*not supported"):
+        ti.io.read_trips_postgis("SELECT * FROM trips", "postgresql://unused", None, None, "id", True, None, None, 10)
+
+
+@pytest.mark.parametrize("kind", ["positionfixes", "triplegs", "staypoints", "locations", "trips", "tours"])
+def test_unchunked_read_passes_through(kind, monkeypatch):
+    data = object()
+    result = object()
+
+    def read(*args, **kwargs):
+        assert kwargs["chunksize"] is None
+        return data
+
+    def convert(value, **kwargs):
+        assert value is data
+        return result
+
+    monkeypatch.setattr(gpd.GeoDataFrame, "from_postgis", read)
+    monkeypatch.setattr(pd, "read_sql", read)
+    monkeypatch.setattr(ti.io, f"read_{kind}_gpd", convert)
+    reader = getattr(ti.io, f"read_{kind}_postgis")
+    assert reader("SELECT * FROM data", object(), index_col="id") is result
+
+
 @pytest.fixture()
 def conn_postgis():
     """
