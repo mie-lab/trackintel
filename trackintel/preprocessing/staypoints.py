@@ -246,7 +246,8 @@ def merge_staypoints(staypoints, triplegs, max_time_gap="10min", agg={}):
     Parameters
     ----------
     staypoints : Staypoints
-        The staypoints must contain a column `location_id` (see `generate_locations` function)
+        The staypoints must contain a column `location_id` (see `generate_locations` function).
+        The index must contain a unique, non-missing ID for each staypoint across all users.
 
     triplegs: Triplegs
 
@@ -284,6 +285,10 @@ def merge_staypoints(staypoints, triplegs, max_time_gap="10min", agg={}):
     >>> # or using the trackintel datamodel
     >>> sp.merge_staypoints(triplegs, max_time_gap="1h", agg={"geom":"first"})
     """
+    # The final aggregation groups by staypoint ID alone, even across users.
+    if not staypoints.index.is_unique or staypoints.index.hasnans:
+        raise ValueError("Staypoint IDs must be unique and non-missing across all users.")
+
     if isinstance(max_time_gap, str):
         max_time_gap = pd.to_timedelta(max_time_gap)
     # otherwise check if it's a Timedelta already, and raise error if not

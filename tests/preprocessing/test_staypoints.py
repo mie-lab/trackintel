@@ -535,6 +535,16 @@ class TestGenerate_locations:
 
 
 class TestMergeStaypoints:
+    @pytest.mark.parametrize("ids", [[1, 1], [1, None]], ids=["duplicate", "missing"])
+    def test_invalid_staypoint_ids(self, example_staypoints_merge, ids):
+        """A duplicated or missing group key must not merge or drop another user's staypoint."""
+        sp, tpls = example_staypoints_merge
+        sp = sp.loc[[1, 3]].copy()  # One staypoint per user, at different locations.
+        sp.index = pd.Index(ids, name="id")
+
+        with pytest.raises(ValueError, match="Staypoint IDs must be unique and non-missing"):
+            sp.merge_staypoints(tpls)
+
     def test_merge_staypoints(self, example_staypoints_merge):
         """Test staypoint merging."""
         sp, tpls = example_staypoints_merge
